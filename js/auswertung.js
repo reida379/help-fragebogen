@@ -17,6 +17,36 @@
   let auswahl = new Set();
   let beispiel = false;
 
+  /* Gespeicherter Stand: je Formular die zuletzt geladene Tabelle (nur in diesem Browser) */
+  const SPEICHER = "help-fb-auswertung-v1";
+  let tabellen = {};         // schluessel -> {zeilen, datei, geladen, n}
+  function standLaden() {
+    try { const t = JSON.parse(localStorage.getItem(SPEICHER) || "null"); if (t && typeof t === "object") tabellen = t; } catch (e) { tabellen = {}; }
+  }
+  function standSichern() {
+    try { localStorage.setItem(SPEICHER, JSON.stringify(tabellen)); return true; }
+    catch (e) { H.toast("Der Stand konnte in diesem Browser nicht gespeichert werden. Die Auswertung funktioniert trotzdem."); return false; }
+  }
+  function standLoeschen() {
+    try { localStorage.removeItem(SPEICHER); } catch (e) { /* egal */ }
+    tabellen = {};
+  }
+  function artErmitteln(zeilen, datei) {
+    const z = {};
+    (zeilen[0] || []).forEach((k) => { const vf = vorlagenFrage(String(k || "").trim()); if (vf) z[vf.vorlage] = (z[vf.vorlage] || 0) + 1; });
+    const a = Object.entries(z).sort((x, y) => y[1] - x[1])[0];
+    return a ? a[0] : "datei:" + datei;
+  }
+  function allesAufbauen() {
+    datensaetze = []; fragenListe = [];
+    Object.values(tabellen).forEach((t) => tabelleUebernehmen(t.zeilen, t.datei));
+    auswahl = new Set(veranstaltungen().map((v) => v.vid));
+  }
+  function zeitDe(iso) {
+    const d = new Date(iso);
+    return isNaN(d) ? "" : d.toLocaleDateString("de-DE") + ", " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr";
+  }
+
   const norm = (s) => String(s == null ? "" : s).toLowerCase().replace(/[„“"'’‚‘]/g, "").replace(/\s+/g, " ").replace(/[.?!:\s]+$/, "").trim();
 
   /* Alle Fragen aus den Vorlagen, zum Wiedererkennen der Spalten */
@@ -44,6 +74,9 @@
 
   /* ---------- Startansicht ---------- */
   function start() {
+    if (!beispiel && !Object.keys(tabellen).length) standLaden();
+    beispiel = false;
+    if (Object.keys(tabellen).length) { allesAufbauen(); zeigen(); return; }
     app.innerHTML = "";
     app.appendChild(h("div", { class: "seite-kopf" }, h("div", null, [
       h("h1", { text: "Auswertung" }),
@@ -54,7 +87,7 @@
       h("ol", { class: "schritte" }, [
         h("li", null, ["In Forms das Formular öffnen › ", h("strong", { text: "Antworten" }), " › ", h("strong", { text: "In Excel öffnen" }), "."]),
         h("li", null, ["In Excel ", h("strong", { text: "Datei › Kopie herunterladen" }), " (oder in Teams bei der Datei ", h("strong", { text: "… › Herunterladen" }), ")."]),
-        h("li", null, "Die Datei hier ablegen. Mehrere Dateien (z. B. Hospitation und Informationsvormittag) können Sie gleichzeitig ablegen.")
+        h("li", null, "Die Datei hier ablegen. Mehrere Dateien (z. B. Hospitation und Informationsvormittag) können Sie gleichzeitig ablegen. Die Auswertung merkt sich den Stand in diesem Browser.")
       ])
     ]));
     app.appendChild(ablage());
@@ -77,22 +110,28 @@
 
   /* ---------- Einlesen ---------- */
   async function dateienLaden(dateien) {
-    if (beispiel) { datensaetze = []; fragenListe = []; auswahl.clear(); beispiel = false; }
-    let fehler = [];
+    beispiel = false;
+    const fehler = [], neu = [];
     for (const d of dateien) {
       try {
         let zeilen;
         if (/\.csv$/i.test(d.name)) zeilen = csvLesen((await H.dateiLesen(d)).replace(/^\uFEFF/, ""));
         else zeilen = await window.XLSX_MINI.xlsxLesen(await d.arrayBuffer());
-        const n = tabelleUebernehmen(zeilen, d.name);
-        if (!n) fehler.push(`${d.name}: keine Antworten gefunden`);
+        const n = zeilen.slice(1).filter((z) => z.some((x) => String(x).trim() !== "")).length;
+        if (!n) { fehler.push(`${d.name}: keine Antworten gefunden`); continue; }
+        const key = artErmitteln(zeilen, d.name);
+        // Die neue Datei ersetzt den bisherigen Stand dieses Formulars (sie enthält ohnehin alle Antworten)
+        tabellen[key] = { zeilen, datei: d.name, geladen: new Date().toISOString(), n };
+        neu.push(`${ARTEN[key] || d.name}: ${n} Antworten`);
       } catch (e) {
         fehler.push(`${d.name}: ${e.message || "konnte nicht gelesen werden"}`);
       }
     }
     if (fehler.length) H.toast(fehler.join(" · "));
-    if (!datensaetze.length) return;
-    auswahl = new Set(veranstaltungen().map((v) => v.vid));
+    else if (neu.length) H.toast("Aktualisiert: " + neu.join(" · "));
+    if (!Object.keys(tabellen).length) { start(); return; }
+    standSichern();
+    allesAufbauen();
     zeigen();
   }
 
@@ -257,12 +296,36 @@
     app.appendChild(h("div", { class: "seite-kopf nicht-drucken" }, [
       h("div", null, [h("h1", { text: "Auswertung" }), h("p", { text: beispiel ? "Erfundene Beispieldaten zur Ansicht." : `${datensaetze.length} Rückmeldungen aus ${alle.length} Veranstaltung(en) geladen.` })]),
       h("div", { class: "leiste" }, [
-        h("button", { class: "knopf leise", text: "Neu laden", onclick: () => { datensaetze = []; fragenListe = []; auswahl.clear(); beispiel = false; start(); } }),
+        beispiel
+          ? h("button", { class: "knopf leise", text: "Beispieldaten schließen", onclick: () => { beispiel = false; datensaetze = []; fragenListe = []; start(); } })
+          : null,
         h("button", { class: "knopf", text: "Tabelle für Excel", disabled: !rueck.length, onclick: () => csvExport(rueck) }),
         h("button", { class: "knopf primaer", text: "PDF-Bericht", disabled: !rueck.length, onclick: () => window.print() })
       ])
     ]));
     if (beispiel) app.appendChild(h("div", { class: "hinweis warnung", style: "margin-bottom:16px", text: "Beispieldaten: Alle Zahlen und Texte auf dieser Seite sind erfunden und dienen nur der Ansicht." }));
+
+    // Gespeicherter Stand je Formular
+    if (!beispiel) {
+      const aktualisieren = ablage(); aktualisieren.style.padding = "14px";
+      aktualisieren.querySelector("strong").textContent = "Neue Excel-Datei hierher ziehen";
+      app.appendChild(h("section", { class: "karte nicht-drucken stand", style: "margin-bottom:16px" }, [
+        h("div", { class: "stand-kopf" }, [
+          h("h2", { text: "Gespeicherter Stand", style: "margin:0" }),
+          h("button", { class: "knopf klein leise", text: "Stand löschen", onclick: async () => {
+            if (!(await H.rueckfrage("Den gespeicherten Stand in diesem Browser löschen?\n\nDie Antworten in Forms bleiben erhalten. Sie können die Excel-Dateien jederzeit neu ablegen.", "Löschen", "pink"))) return;
+            standLoeschen(); datensaetze = []; fragenListe = []; auswahl.clear(); start();
+          } })
+        ]),
+        h("ul", { class: "stand-liste" }, Object.entries(tabellen).map(([k, t]) => h("li", null, [
+          h("strong", { text: ARTEN[k] || t.datei }),
+          h("span", { text: `${t.n} Antworten` }),
+          h("span", { class: "stand-zeit", text: "geladen " + zeitDe(t.geladen) })
+        ]))),
+        h("p", { style: "font-size:.85rem;color:var(--ink-2);margin:10px 0", text: "Zum Aktualisieren nur die Excel-Datei des Formulars ablegen, das neue Antworten hat. Die anderen bleiben gespeichert. Der Stand gilt nur in diesem Browser." }),
+        aktualisieren
+      ]));
+    }
 
     // Veranstaltungen wählen
     const vliste = h("div", { class: "vliste" });
@@ -271,7 +334,6 @@
       h("div", null, [h("div", { class: "vname", text: v.titel }), h("div", { class: "vmeta", text: [ARTEN[v.art] || "Veranstaltung", datumDe(v.datum)].filter(Boolean).join(" · ") })]),
       h("span", { class: "marke anzahl", text: String(v.n) })
     ])));
-    const weitere = ablage(); weitere.style.padding = "14px";
     const artenAlle = [...new Set(alle.map((v) => v.art))];
     app.appendChild(h("details", { class: "karte nicht-drucken", style: "margin-bottom:20px", open: alle.length > 1 }, [
       h("summary", { style: "cursor:pointer;font-weight:600", text: `Veranstaltungen (${ausgew.length} von ${alle.length} ausgewählt)` }),
@@ -280,7 +342,7 @@
           h("button", { class: "knopf klein", text: "Alle", onclick: () => { auswahl = new Set(alle.map((v) => v.vid)); zeigen(); } }),
           ...(artenAlle.length > 1 ? artenAlle.map((k) => h("button", { class: "knopf klein leise", text: "Nur " + (ARTEN[k] || k), onclick: () => { auswahl = new Set(alle.filter((v) => v.art === k).map((v) => v.vid)); zeigen(); } })) : [])
         ]) : null,
-        vliste, weitere
+        vliste
       ])
     ]));
 

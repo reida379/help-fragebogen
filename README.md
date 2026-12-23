@@ -13,7 +13,7 @@ Einrichtung und alle Fragen: [docs/EINRICHTUNG.md](docs/EINRICHTUNG.md)
 
 ## Datenschutz
 - Antworten liegen nur in Microsoft Forms der Schule. Die Auswertung liest die Excel-Datei im Browser und lädt nichts hoch.
-- Keine Cookies, keine externen Schriften oder Bibliotheken. Im Browser werden nur die vorausgefüllten Links gemerkt (localStorage).
+- Keine Cookies, keine externen Schriften oder Bibliotheken. Im Browser werden nur die vorausgefüllten Links und der zuletzt geladene Stand der Auswertung gespeichert (localStorage). „Stand löschen“ in der Auswertung entfernt ihn.
 - GitHub Pages wird von GitHub (USA) betrieben und protokolliert beim Aufruf die IP-Adresse. Teilnehmende rufen GitHub nicht auf, nur das Team. Bitte mit der/dem Datenschutzbeauftragten klären.
 
 ## Technik
