@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>QR-Code & Aushang – HeLP-Feedback</title>
+  <link rel="icon" href="img/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+  <style>
+    .aushang { display: none; }
+    @media print {
+      body.aushang-modus > *:not(.aushang) { display: none !important; }
+      body.aushang-modus .aushang { display: flex !important; flex-direction: column; align-items: center; text-align: center; gap: 10mm; padding-top: 8mm; }
+      .aushang .a-logo { height: 26mm; }
+      .aushang h1 { font-size: 26pt; margin: 0; }
+      .aushang .a-sub { font-size: 15pt; color: #444; margin: 0; }
+      .aushang .a-qr svg { width: 95mm; height: 95mm; }
+      .aushang .a-text { font-size: 15pt; margin: 0; }
+      .aushang .a-schule { height: 13mm; margin-top: 6mm; }
+    }
+  </style>
+</head>
+<body>
+  <header class="kopf">
+    <div class="kopf-innen">
+      <a href="index.html"><img class="logo" src="img/help-logo.png" alt="HeLP – Empower Students"></a>
+      <span class="titel">Feedback</span>
+      <nav aria-label="Bereiche">
+        <a href="aushang.html" aria-current="page">QR-Code &amp; Aushang</a>
+        <a href="auswertung.html">Auswertung</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="seite" id="app"></main>
+
+  <div class="aushang" id="aushang"></div>
+
+  <footer class="fuss">
+    <img src="img/schullogo.png" alt="BBS II Wirtschaft &amp; Soziales Kaiserslautern">
+    
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="js/qrcode.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/aushang.js"></script>
+</body>
+</html>
