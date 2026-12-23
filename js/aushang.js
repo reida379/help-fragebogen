@@ -16,7 +16,8 @@
   }
   function linkPruefen(l) {
     if (!l) return "fehlt";
-    if (!/^https:\/\/forms\.(office|microsoft)\.com\//i.test(l) && !/^https:\/\/[a-z0-9-]+\.forms\.(office|microsoft)\.com\//i.test(l)) return "Das ist kein Link zu Microsoft Forms.";
+    // Forms-Adressen: forms.office.com, forms.microsoft.com, forms.cloud.microsoft (auch mit Länderkürzel davor)
+    if (!/^https:\/\/([a-z0-9-]+\.)?forms\.(office\.com|microsoft\.com|cloud\.microsoft)\//i.test(l)) return "Das ist kein Link zu Microsoft Forms.";
     if (!l.includes(PLATZ)) return `Im Link fehlt der Platzhalter ${PLATZ}. Bitte den vorausgefüllten Link neu erzeugen und dabei ins Feld „Veranstaltung“ genau ${PLATZ} schreiben.`;
     return null;
   }
