@@ -300,11 +300,10 @@
 
     if (skala.length) {
       const karte = h("section", { class: "karte", style: "margin-bottom:16px" }, [
-        h("h2", { text: "Aussagen" }),
-        h("div", { class: "legende", "aria-hidden": "true" }, SKALA.map((s) => h("span", null, [h("i", { style: `background:var(--s${s.w})` }), s.t])))
+        h("h2", { text: "Aussagen" })
       ]);
-      const raster = h("div", { class: "raster", style: "gap:22px" });
-      skala.forEach((f) => raster.appendChild(skalaZeile(f, skalaWerte(f, basis(f)))));
+      const raster = h("div", { class: "kreise" });
+      skala.forEach((f) => raster.appendChild(skalaKreis(f, skalaWerte(f, basis(f)))));
       karte.appendChild(raster);
       karte.appendChild(skalaTabelle(skala, basis));
       app.appendChild(karte);
@@ -323,21 +322,55 @@
     }
   }
 
-  function skalaZeile(f, w) {
-    const wrap = h("div", { class: "ergebnis" });
-    wrap.appendChild(h("h3", null, [h("span", { text: f.text }), h("span", { class: "n", text: `n = ${w.n}` })]));
-    if (!w.n) { wrap.appendChild(h("div", { class: "leer", style: "padding:8px", text: "Keine Antworten." })); return wrap; }
-    const bar = h("div", { class: "likert", role: "img", "aria-label": SKALA.map((s) => `${s.t}: ${w.z[s.w]}`).join(", ") });
-    SKALA.forEach((s) => {
+  /* Ringdiagramm je Aussage: Anteile der vier Antworten, in der Mitte die Zustimmung */
+  function skalaKreis(f, w) {
+    const karte = h("div", { class: "kreis-karte ergebnis" });
+    karte.appendChild(h("h3", null, [h("span", { text: f.text }), h("span", { class: "n", text: `n = ${w.n}` })]));
+    if (!w.n) { karte.appendChild(h("div", { class: "leer", style: "padding:8px", text: "Keine Antworten." })); return karte; }
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 120 120");
+    svg.setAttribute("class", "kreis");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", SKALA.map((s) => `${s.t}: ${w.z[s.w]}`).join(", ") + `. Zustimmung ${pz(w.zust)}`);
+    const R = 50, r = 31, cx = 60, cy = 60;
+    const punkt = (rad, winkel) => [cx + rad * Math.sin(winkel), cy - rad * Math.cos(winkel)];
+    let start = 0;
+    const teile = SKALA.filter((s) => w.z[s.w] > 0);
+    teile.forEach((s) => {
       const anteil = w.z[s.w] / w.n;
-      if (!anteil) return;
-      const seg = h("div", { class: "w" + s.w, style: `flex:${anteil} 1 0`, text: anteil >= 0.09 ? Math.round(anteil * 100) + " %" : "" });
-      tooltip(seg, `${s.t}: ${w.z[s.w]} (${Math.round(anteil * 100)} %)`);
-      bar.appendChild(seg);
+      const pfad = document.createElementNS(NS, "path");
+      if (teile.length === 1) {
+        pfad.setAttribute("d", `M ${cx} ${cy - R} A ${R} ${R} 0 1 1 ${cx - 0.01} ${cy - R} L ${cx - 0.01} ${cy - r} A ${r} ${r} 0 1 0 ${cx} ${cy - r} Z`);
+      } else {
+        const ende = start + anteil * 2 * Math.PI;
+        const gross = anteil > 0.5 ? 1 : 0;
+        const [x1, y1] = punkt(R, start), [x2, y2] = punkt(R, ende), [x3, y3] = punkt(r, ende), [x4, y4] = punkt(r, start);
+        pfad.setAttribute("d", `M ${x1} ${y1} A ${R} ${R} 0 ${gross} 1 ${x2} ${y2} L ${x3} ${y3} A ${r} ${r} 0 ${gross} 0 ${x4} ${y4} Z`);
+        start = ende;
+      }
+      pfad.setAttribute("fill", `var(--s${s.w})`);
+      pfad.setAttribute("stroke", "#fff");
+      pfad.setAttribute("stroke-width", "2");
+      tooltip(pfad, `${s.t}: ${w.z[s.w]} (${Math.round(anteil * 100)} %)`);
+      svg.appendChild(pfad);
     });
-    wrap.appendChild(bar);
-    wrap.appendChild(h("div", { class: "likert-unter" }, [h("span", null, ["Zustimmung ", h("strong", { text: pz(w.zust) })]), w.ka ? h("span", { text: `${w.ka}× kann ich nicht beurteilen` }) : null]));
-    return wrap;
+    const t1 = document.createElementNS(NS, "text");
+    t1.setAttribute("x", "60"); t1.setAttribute("y", "62"); t1.setAttribute("class", "kreis-wert");
+    t1.textContent = pz(w.zust);
+    const t2 = document.createElementNS(NS, "text");
+    t2.setAttribute("x", "60"); t2.setAttribute("y", "76"); t2.setAttribute("class", "kreis-label");
+    t2.textContent = "Zustimmung";
+    svg.append(t1, t2);
+    const liste = h("ul", { class: "kreis-liste" }, SKALA.map((s) => h("li", null, [
+      h("i", { style: `background:var(--s${s.w})` }),
+      h("span", { text: s.t }),
+      h("strong", { text: `${Math.round((w.z[s.w] / w.n) * 100)} %` }),
+      h("small", { text: `(${w.z[s.w]})` })
+    ])));
+    karte.appendChild(h("div", { class: "kreis-inhalt" }, [svg, liste]));
+    if (w.ka) karte.appendChild(h("div", { class: "kreis-ka", text: `Zusätzlich ${w.ka}× „kann ich nicht beurteilen“ (nicht im Diagramm)` }));
+    return karte;
   }
 
   function skalaTabelle(skala, basis) {

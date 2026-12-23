@@ -212,6 +212,20 @@ dialog::backdrop { background: rgba(20,20,20,.45); }
 .likert > div:first-child { border-radius: 4px 0 0 4px; } .likert > div:last-child { border-radius: 0 4px 4px 0; }
 .likert .w4 { background: var(--s4); color: #fff; } .likert .w3 { background: var(--s3); color: var(--ink); }
 .likert .w2 { background: var(--s2); color: var(--ink); } .likert .w1 { background: var(--s1); color: #fff; }
+.kreise { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+.kreis-karte { border: 1px solid var(--linie); border-radius: 14px; padding: 16px; break-inside: avoid; page-break-inside: avoid; }
+.kreis-karte h3 { font-size: .95rem; }
+.kreis-inhalt { display: flex; align-items: center; gap: 18px; }
+.kreis { width: 132px; height: 132px; flex: 0 0 132px; }
+.kreis path { cursor: default; }
+.kreis-wert { font-size: 19px; font-weight: 700; text-anchor: middle; fill: var(--ink); }
+.kreis-label { font-size: 9px; text-anchor: middle; fill: var(--ink-2); }
+.kreis-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: .85rem; flex: 1; min-width: 0; }
+.kreis-liste li { display: grid; grid-template-columns: 12px 1fr auto auto; gap: 8px; align-items: center; }
+.kreis-liste i { width: 12px; height: 12px; border-radius: 3px; }
+.kreis-liste small { color: var(--ink-2); }
+.kreis-ka { font-size: .8rem; color: var(--ink-2); margin-top: 10px; }
+@media (max-width: 420px) { .kreis-inhalt { flex-direction: column; align-items: flex-start; } }
 .likert-unter { display: flex; justify-content: space-between; gap: 10px; font-size: .85rem; color: var(--ink-2); margin-top: 6px; flex-wrap: wrap; }
 .likert-unter strong { color: var(--ink); }
 .balken { display: grid; grid-template-columns: minmax(120px, 34%) 1fr; gap: 8px 12px; align-items: center; font-size: .92rem; }
@@ -238,6 +252,18 @@ details.tabelle-auf summary { cursor: pointer; font-size: .85rem; color: var(--i
   .karte, .kennzahl { box-shadow: none; border: 1px solid #ddd; }
   .druck-kopf { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 2px solid var(--pink); }
   .druck-kopf img { height: 32px; }
+  .kreise { display: flex; flex-wrap: wrap; gap: 8px; }
+  .kreise > .kreis-karte { width: calc(50% - 4px); }
+  .kreis-karte { padding: 10px; }
+  .kreis-karte h3 { font-size: 9pt; }
+  .kreis { width: 24mm; height: 24mm; flex: 0 0 24mm; }
+  .kreis-inhalt { gap: 10px; }
+  .kreis-liste { font-size: 8pt; gap: 2px; }
+  .kreis-liste li { grid-template-columns: 8px 1fr auto auto; gap: 5px; }
+  .kreis-liste i { width: 8px; height: 8px; }
+  .kreis-liste span { white-space: nowrap; }
+  .kreis-ka { font-size: 7.5pt; margin-top: 6px; }
+  .kreis-liste i, .kreis path { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .likert > div, .balken .fuellung, .legende i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   details.tabelle-auf { display: none; }
   .texte li.zu { display: block; }
